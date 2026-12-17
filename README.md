@@ -5,7 +5,7 @@ open to merged on its own. It reads every bot review comment and CI result, deci
 pushes the fixes, replies to and resolves each thread, waits for the re-review, and repeats until
 the PR is green. Then it merges.
 
-It works with any review bot that comments as a GitHub `Bot` user (Qodo, Copilot, Devin, …), and it
+It works with any review bot that comments as a GitHub `Bot` user (Devin, Copilot, …), and it
 also works with CI alone.
 
 ## How it works
