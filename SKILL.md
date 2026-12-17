@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Use when reviewing a pull request with automated review comments from Qodo or Copilot, addressing PR feedback, watching CI, or merging a PR. Runs an autonomous loop — handle bot/CI feedback, commit fixes, wait for re-review, repeat until green, then merge. Triggers on "review PR", "PR review", "address PR comments", "handle PR feedback", "watch CI", "merge PR", "resume PR review", "iterate PR until green".
+description: Use when reviewing a pull request with automated review comments from Devin or Copilot, addressing PR feedback, watching CI, merging a PR, or resuming an earlier review loop. Runs an autonomous loop — handle bot/CI feedback, commit fixes, wait for re-review, repeat until green, then merge.
 ---
 
 # Review PR
@@ -92,9 +92,12 @@ invocation with nothing pushed since the last assessment? Skip to Step 2.)
 
 The wait ends when every expected reviewer has responded or timed out — **never when the first
 ones have**. Foreground `sleep` is blocked: run the whole wait as one background shell
-(`run_in_background: true`); for very long waits yield via `ScheduleWakeup` (~270s) and re-enter
+(`run_in_background: true`); for very long waits yield via `ScheduleWakeup` and re-enter
 on wake. If any bot comment says *"analysing this pull request"* or *"come back in a few
-minutes"*, that re-review isn't done — keep waiting; never parse partials.
+minutes"*, that re-review isn't done — keep waiting; never parse partials. Devin's *"Starting
+Devin Review."* comment is a start marker, not a response: its pass on a head is done when that
+commit has a completed `Devin Review` status. A clean pass can leave only that status, and a
+status whose description says the review was skipped counts as a timeout.
 
 ### Step 2 — Assess
 
@@ -105,7 +108,7 @@ gh pr view <pr> --json statusCheckRollup,mergeable,mergeStateStatus,reviewDecisi
 - **CI:** record failing checks. (`statusCheckRollup` doesn't mark which are required; required
   checks are enforced by `mergeStateStatus` at Merge.)
 - **Comments:** fetch ALL comments and threads (see Fetching PR Comments). Filter to bot authors,
-  dedup (see Reading Qodo Comments), subtract the ledger **by substance, not comment ID** → the
+  dedup (see Reading Devin Comments), subtract the ledger **by substance, not comment ID** → the
   **new-actionable** set.
 - **Re-raises** (see Round accounting): bookkeeping only — reply once pointing at the prior
   disposition, resolve the thread, log a `re-raise` pointer row. A re-raise never makes a round
@@ -242,18 +245,21 @@ gh api repos/{owner}/{repo}/pulls/{pr}/reviews --paginate     # review summaries
 gh api graphql -f query='query($o:String!,$r:String!,$n:Int!,$after:String){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{id isResolved comments(first:1){nodes{databaseId}}}}}}}' -F o=<owner> -F r=<repo> -F n=<pr>
 ```
 
-## Reading Qodo Comments
+## Reading Devin Comments
 
-**Bot authors:** any commenter with `user.type == "Bot"` (e.g. `qodo-merge[bot]`,
-`copilot-pull-request-reviewer[bot]`), plus Qodo's user-typed logins `pr-agent-pro` /
+**Bot authors:** any commenter with `user.type == "Bot"` (e.g. `devin-ai-integration[bot]`,
+`copilot-pull-request-reviewer[bot]`), plus the user-typed bot logins `pr-agent-pro` /
 `pr-agent-pro-staging`.
 
-**Deduplication:** Qodo posts each issue twice — a PR-level summary and an inline comment. Merge
-them *before* ledger subtraction (one issue = one ledger entry); the inline comment ID is the one
-you reply to.
+**Deduplication:** Devin posts each issue it puts on the PR once, as an inline comment; its
+PR-level review summary only counts them. When that summary reports issues *not posted on this
+PR* (e.g. security findings withheld by the org's GitHub settings), read them in Devin Review and
+ledger each one; if you cannot read them, stop and notify. A bot that repeats an issue in a
+summary and an inline comment still gets one ledger entry — merge them *before* ledger
+subtraction; the inline comment ID is the one you reply to.
 
-**Severity labels** ("Action required" / "Review recommended") are the bot's confidence, not
-ground truth — `/receiving-code-review` makes the call.
+**Severity labels** (Devin's 🔴 / 🟡 markers, "Action required" / "Review recommended") are the
+bot's confidence, not ground truth — `/superpowers:receiving-code-review` makes the call.
 
 ## Rules & Pitfalls
 

@@ -5,7 +5,7 @@ open to merged on its own. It reads every bot review comment and CI result, deci
 pushes the fixes, replies to and resolves each thread, waits for the re-review, and repeats until
 the PR is green. Then it merges.
 
-It works with any review bot that comments as a GitHub `Bot` user (Qodo, Copilot, Devin, …), and it
+It works with any review bot that comments as a GitHub `Bot` user (Devin, Copilot, …), and it
 also works with CI alone.
 
 ## How it works
@@ -84,8 +84,8 @@ To update, run `git pull` in that directory.
 /review-pr 123      # a specific PR
 ```
 
-The skill also triggers on phrases like "address PR comments", "watch CI", "resume PR review", and
-"iterate PR until green".
+The skill also triggers when you ask Claude to address PR feedback, watch CI, merge a PR, or resume
+an earlier review loop.
 
 > **Heads up:** the skill runs without asking between rounds. It commits, pushes, replies to and
 > resolves review threads, and merges when the PR is green. Run it only on PRs where you want that.
