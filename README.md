@@ -84,8 +84,8 @@ To update, run `git pull` in that directory.
 /review-pr 123      # a specific PR
 ```
 
-The skill also triggers on phrases like "address PR comments", "watch CI", "resume PR review", and
-"iterate PR until green".
+The skill also triggers when you ask Claude to address PR feedback, watch CI, merge a PR, or resume
+an earlier review loop.
 
 > **Heads up:** the skill runs without asking between rounds. It commits, pushes, replies to and
 > resolves review threads, and merges when the PR is green. Run it only on PRs where you want that.
